@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0](https://github.com/mage-space/mage-typescript/compare/v0.0.1...v0.1.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* grok_image no longer takes the `grok-imagine-image-quality` model_id (the default is now `grok-imagine-image-2.0`), and blueberry no longer takes `audio`.
+
+### Features
+
+* sync API spec ([#11](https://github.com/mage-space/mage-typescript/issues/11)) ([8e1ba75](https://github.com/mage-space/mage-typescript/commit/8e1ba75b46d39600338132dcdccbc144ec0bd012))
+* sync API spec ([#13](https://github.com/mage-space/mage-typescript/issues/13)) ([2e4561c](https://github.com/mage-space/mage-typescript/commit/2e4561c3e391b762b4182b1ce47ab353d198e4a2))
+
 ## [0.0.1](https://github.com/mage-space/mage-typescript/compare/v0.0.0...v0.0.1) (2026-10-29)
 
 
