@@ -19,3 +19,12 @@ void mage.generate(someArchitecture, { prompt: 'a' });
 
 // run resolves to a request whose result is present.
 void mage.run('mango', { prompt: 'a' }).then((request) => request.result.url);
+
+// A nullable field keeps its type, whether the spec writes it with anyOf or a
+// list of types.
+void mage.characters
+  .list()
+  .then((page) => page.next_cursor satisfies string | null);
+void mage
+  .run('mango', { prompt: 'a' })
+  .then((request) => request.model_id satisfies string | null);

@@ -37,7 +37,7 @@ export interface GenerationRequest {
   /** The architecture the request generates with. */
   architecture: string;
   /** The model variant, when the architecture has variants. */
-  model_id: unknown;
+  model_id: string | null;
   /** When the request was accepted. */
   created_at: string;
   /** When the request last changed. */
@@ -178,9 +178,9 @@ export interface Architecture {
 /** The request field for each image role; an absent role is not supported. */
 export interface ArchitectureImageInputs {
   /** The field a first frame image goes in, or null. */
-  first_frame: unknown;
+  first_frame: string | null;
   /** The field a last frame image goes in, or null. */
-  last_frame: unknown;
+  last_frame: string | null;
   /** Reference image fields, or null when the architecture takes none. */
   references: ArchitectureImageInputsReferences | null;
 }
@@ -189,7 +189,7 @@ export interface ArchitectureImageInputsReferences {
   /** The field the first reference image goes in. */
   field: string;
   /** The list field further reference images go in, or null. */
-  additional_field: unknown;
+  additional_field: string | null;
 }
 
 export interface ArchitectureVideoInputs {
@@ -270,7 +270,7 @@ export interface Character {
   /** The display name. */
   name: string;
   /** Your notes, or null. */
-  description: unknown;
+  description: string | null;
   /** The portrait. */
   image_url: string;
   /** The processed voice clip, or null for a character without one. */
@@ -285,7 +285,7 @@ export interface CharacterList {
   /** The page, newest first. */
   data: Character[];
   /** Send as `cursor` for the next page; null on the last page. */
-  next_cursor: unknown;
+  next_cursor: string | null;
 }
 
 export interface CreateCharacterRequest {
@@ -311,7 +311,7 @@ export interface Reference {
   /** What the reference is. */
   kind: 'object' | 'location' | 'pose' | 'outfit' | 'audio';
   /** Your notes, or null. */
-  description: unknown;
+  description: string | null;
   /** The image, for the four image kinds; null for an audio reference. */
   image_url: string | null;
   /** The processed clip, for `kind: "audio"`; null otherwise. */
@@ -324,7 +324,7 @@ export interface ReferenceList {
   /** The page, newest first. */
   data: Reference[];
   /** Send as `cursor` for the next page; null on the last page. */
-  next_cursor: unknown;
+  next_cursor: string | null;
 }
 
 export interface CreateReferenceRequest {
