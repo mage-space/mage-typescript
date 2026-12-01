@@ -1,8 +1,9 @@
 // Writes src/generated/types.ts from spec/openapi.json.
 //
 // The spec uses a small JSON Schema subset (objects, arrays, enums, anyOf,
-// $ref, nullable unions), so this walks it directly instead of depending on a
-// general OpenAPI generator. Run `npm run generate` after the spec changes.
+// $ref, nullable unions, lists of types), so this walks it directly instead of
+// depending on a general OpenAPI generator. Run `npm run generate` after the
+// spec changes.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
@@ -92,6 +93,13 @@ function typeOf(schema, nameHint) {
         objects.length > 1 && index >= 0 ? `${nameHint}${index + 1}` : nameHint;
       return typeOf(member, hint);
     });
+    return [...new Set(types)].join(' | ');
+  }
+  // OpenAPI 3.1 can write a nullable union as a list of types instead of anyOf.
+  if (Array.isArray(schema.type)) {
+    const types = schema.type.map((type) =>
+      typeOf({ ...schema, type }, nameHint),
+    );
     return [...new Set(types)].join(' | ');
   }
   switch (schema.type) {

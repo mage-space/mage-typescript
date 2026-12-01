@@ -207,6 +207,8 @@ export interface ArchitectureMentions {
   audio_references: string[];
   /** Audio references per request. On a model that also sends character voices, the voices share these slots. 0 when the model takes no audio references, which does not stop it sending voices. */
   max_audio_references: number;
+  /** Per-variant overrides of `max_audio_references`, keyed by `model_id`; empty when every variant shares it. */
+  max_audio_references_by_model: Record<string, number>;
   /** Whether a mentioned character's voice is sent with its image, unless the request sets `use_character_voices` to false. */
   character_voices: boolean;
 }
@@ -415,18 +417,29 @@ export interface GptImage2Config {
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
   /** The model variant to generate with. Default: `"gpt-image-2"`. */
-  model_id?: 'gpt-image-2' | 'gpt-image-2.5-flare' | 'gpt-image-2.5-sunburst';
+  model_id?:
+    | 'gpt-image-2'
+    | 'gpt-image-2.5-flare'
+    | 'gpt-image-2.5-sunburst'
+    | 'gpt-image-2.6-flare'
+    | 'gpt-image-2.6-sunburst';
   /** Aspect ratio as `W:H`. Default: `"4:5"`. */
   aspect_ratio?:
     '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
   /** Output resolution token. Default: `"1K"`. */
   resolution?: '1K' | '2K';
+  /** The file to make: `jpeg` for a still, or `gif` for an animation on a GPT Image 2.6 model. Default: `"jpeg"`. */
+  output_format?: 'jpeg' | 'gif';
   /** The reference image. An https URL or a data URL. */
   image?: string;
   /** Additional reference images. Each an https URL or a data URL. */
   additional_images?: string[];
   /** Default: `"low"`. */
   quality?: string;
+  /** Default: `9`. */
+  frame_count?: number;
+  /** Default: `200`. */
+  frame_duration_ms?: number;
   [key: string]: unknown;
 }
 
@@ -436,11 +449,8 @@ export interface GrokImageConfig {
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"grok-imagine-image-quality"`. */
-  model_id?:
-    | 'grok-imagine-image'
-    | 'grok-imagine-image-quality'
-    | 'grok-imagine-image-2.0';
+  /** The model variant to generate with. Default: `"grok-imagine-image-2.0"`. */
+  model_id?: 'grok-imagine-image' | 'grok-imagine-image-2.0';
   /** Aspect ratio as `W:H`. Default: `"1:1"`. */
   aspect_ratio?:
     | '1:1'
@@ -538,13 +548,39 @@ export interface MangoConfig {
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"mango-v3"`. */
-  model_id?: 'mango' | 'mango-v2' | 'mango-v3s' | 'mango-v3' | 'mango-v3-turbo';
+  /** The model variant to generate with. Default: `"mango-v4"`. */
+  model_id?:
+    | 'mango'
+    | 'mango-v2'
+    | 'mango-v3s'
+    | 'mango-v3'
+    | 'mango-v3-turbo'
+    | 'mango-v4';
   /** Aspect ratio as `W:H`. Default: `"4:5"`. */
   aspect_ratio?:
     '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
   /** Output resolution token. Default: `"2K"`. */
   resolution?: '1K' | '2K' | '3K' | '4K';
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  [key: string]: unknown;
+}
+
+/** The config for MiniMax H3 Image (`POST /v1/minimax_h3_image/generate`). Generate an image with MiniMax H3 Image. */
+export interface MinimaxH3ImageConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"minimax-h3-image"`. */
+  model_id?: 'minimax-h3-image';
+  /** Aspect ratio as `W:H`. Default: `"4:5"`. */
+  aspect_ratio?:
+    '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
+  /** Output resolution token. Default: `"2k"`. */
+  resolution?: '2k' | '4k';
   /** The reference image. An https URL or a data URL. */
   image?: string;
   /** Additional reference images. Each an https URL or a data URL. */
@@ -615,8 +651,10 @@ export interface SdxlPlusConfig {
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`. */
-  model_id?: '6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80';
+  /** The id of any SDXL Plus base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`. */
+  model_id?: string;
+  /** Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent. */
+  use_recommended?: boolean;
   /** Aspect ratio as `W:H`. Default: `"4:5"`. */
   aspect_ratio?:
     '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
@@ -655,14 +693,42 @@ export interface SdxlPlusConfig {
   [key: string]: unknown;
 }
 
+/** The config for Seedream (`POST /v1/seedream/generate`). Generate an image with Seedream. */
+export interface SeedreamConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"seedream-5.5"`. */
+  model_id?:
+    | 'seedream-4.0'
+    | 'seedream-4.5'
+    | 'seedream-5.0-lite'
+    | 'seedream-5.0-pro'
+    | 'seedream-5.0-flash'
+    | 'seedream-5.5';
+  /** Aspect ratio as `W:H`. Default: `"4:5"`. */
+  aspect_ratio?:
+    '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
+  /** Output resolution token. Default: `"2K"`. */
+  resolution?: '1K' | '2K' | '3K' | '4K';
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  [key: string]: unknown;
+}
+
 /** The config for Stable Diffusion v1.5 (`POST /v1/stable_diffusion_v15/generate`). Generate an image with Stable Diffusion v1.5. */
 export interface StableDiffusionV15Config {
   /** The text prompt. */
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D"`. */
-  model_id?: '15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D';
+  /** The id of any Stable Diffusion v1.5 base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false. Default: `"15012C538F503CE2EBFC2C8547B268C75CCDAFF7A281DB55399940FF1D70E21D"`. */
+  model_id?: string;
+  /** Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent. */
+  use_recommended?: boolean;
   /** Aspect ratio as `W:H`. Default: `"4:5"`. */
   aspect_ratio?:
     '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
@@ -707,8 +773,10 @@ export interface StableDiffusionXlConfig {
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`. */
-  model_id?: '6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80';
+  /** The id of any Stable Diffusion XL base model in Mage's model library: a public one, or one this account imported. A model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none, unless `use_recommended` is false. Default: `"6A35A7855770AE9820A3C931D4964C3817B6D9E3C6F9C4DABB5B3A94E5643B80"`. */
+  model_id?: string;
+  /** Whether a model its creator set up runs with that setup (its settings, prompt style, and negative prompt) wherever the request sets none (the default), or exactly as sent. */
+  use_recommended?: boolean;
   /** Aspect ratio as `W:H`. Default: `"4:5"`. */
   aspect_ratio?:
     '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
@@ -819,8 +887,6 @@ export interface BlueberryConfig {
   shot_type?: string;
   /** Default: `false`. */
   prompt_extend?: boolean;
-  /** Default: `true`. */
-  audio?: boolean;
   [key: string]: unknown;
 }
 
@@ -831,7 +897,8 @@ export interface CherryConfig {
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
   /** The model variant to generate with. Default: `"cherry-2-pro"`. */
-  model_id?: 'cherry-mini' | 'cherry' | 'cherry-pro' | 'cherry-2-pro';
+  model_id?:
+    'cherry-mini' | 'cherry' | 'cherry-pro' | 'cherry-2' | 'cherry-2-pro';
   /** Aspect ratio as `W:H`. Default: `"16:9"`. */
   aspect_ratio?: '16:9' | '9:16' | '1:1';
   /** Output resolution token. Default: `"480p"`. */
@@ -1054,8 +1121,8 @@ export interface MinimaxH3Config {
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"minimax-h3-turbo"`. */
-  model_id?: 'minimax-h3-turbo' | 'minimax-h3';
+  /** The model variant to generate with. Default: `"pika-h3-flex"`. */
+  model_id?: 'minimax-h3-turbo' | 'pika-h3-flex' | 'minimax-h3';
   /** Aspect ratio as `W:H`. Default: `"16:9"`. */
   aspect_ratio?:
     '21:9' | '16:9' | '3:2' | '5:4' | '1:1' | '4:5' | '2:3' | '9:16' | '9:21';
@@ -1148,6 +1215,98 @@ export interface RaspberryConfig {
   [key: string]: unknown;
 }
 
+/** The config for Seedance (`POST /v1/seedance/generate`). Generate a video with Seedance. */
+export interface SeedanceConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"seedance-2.5"`. */
+  model_id?:
+    | 'seedance-2.0-mini'
+    | 'seedance-2.0-fast'
+    | 'seedance-2.0'
+    | 'seedance-2.5-flash'
+    | 'seedance-2.5';
+  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
+  aspect_ratio?: '16:9' | '9:16' | '1:1';
+  /** Output resolution token. Default: `"480p"`. */
+  resolution?: '480p' | '720p' | '1080p' | '4k';
+  /** Clip length in seconds, as a token. Default: `"4"`. */
+  duration?: '4' | '5' | '8' | '10' | '15' | '20' | '25' | '30';
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  /** The source videos. Each an https URL or a data URL. */
+  videos?: string[];
+  /** Default: `true`. */
+  use_character_voices?: boolean;
+  [key: string]: unknown;
+}
+
+/** The config for Wan 3.0 (`POST /v1/wan_3/generate`). Generate a video with Wan 3.0. */
+export interface Wan3Config {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"wan-3.0"`. */
+  model_id?: 'wan-3.0';
+  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
+  aspect_ratio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
+  /** Output resolution token. Default: `"480p"`. */
+  resolution?: '480p' | '720p' | '1080p';
+  /** Clip length in seconds, as a token. Default: `"3"`. */
+  duration?:
+    | '2'
+    | '3'
+    | '4'
+    | '5'
+    | '6'
+    | '7'
+    | '8'
+    | '9'
+    | '10'
+    | '11'
+    | '12'
+    | '13'
+    | '14'
+    | '15'
+    | '16'
+    | '17'
+    | '18'
+    | '19'
+    | '20'
+    | '21'
+    | '22'
+    | '23'
+    | '24'
+    | '25'
+    | '26'
+    | '27'
+    | '28'
+    | '29'
+    | '30';
+  /** The first frame image. An https URL or a data URL. */
+  first_image?: string;
+  /** The last frame image. An https URL or a data URL. */
+  last_image?: string;
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  /** The source videos. Each an https URL or a data URL. */
+  videos?: string[];
+  /** Default: `true`. */
+  audio?: boolean;
+  /** Default: `false`. */
+  prompt_extend?: boolean;
+  /** Default: `true`. */
+  use_character_voices?: boolean;
+  [key: string]: unknown;
+}
+
 /** The config for Wan Video v2.2 (`POST /v1/wan_22/generate`). Generate a video with Wan Video v2.2. */
 export interface Wan22Config {
   /** The text prompt. */
@@ -1222,18 +1381,38 @@ export interface ElevenSpeechConfig {
   [key: string]: unknown;
 }
 
+/** The config for MiniMax Music 3 (`POST /v1/minimax_music/generate`). Generate audio with MiniMax Music 3. */
+export interface MinimaxMusicConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"minimax-music-3"`. */
+  model_id?: 'minimax-music-3';
+  /** Clip length in seconds, as a token. Default: `"120"`. */
+  duration?: '30' | '60' | '120' | '180' | '240' | '300';
+  /** Default: `""`. */
+  lyrics?: string;
+  /** Default: `false`. */
+  instrumental?: boolean;
+  [key: string]: unknown;
+}
+
 /** The config for Seed Audio (`POST /v1/seed_audio/generate`). Generate audio with Seed Audio. */
 export interface SeedAudioConfig {
   /** The text prompt. */
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"seed-audio-1.0"`. */
-  model_id?: 'seed-audio-1.0';
+  /** The model variant to generate with. Default: `"seed-audio-1.5"`. */
+  model_id?: 'seed-audio-1.5' | 'seed-audio-1.0';
   /** Clip length in seconds, as a token. Default: `"5"`. */
-  duration?: '5' | '10' | '30' | '60' | '120';
+  duration?:
+    '5' | '10' | '30' | '60' | '90' | '120' | '180' | '240' | '300' | '360';
   /** The reference image. An https URL or a data URL. */
   image?: string;
+  /** The source video. An https URL or a data URL. */
+  video?: string;
   /** Default: `48000`. */
   sample_rate?: number;
   /** Default: `0`. */
@@ -1242,6 +1421,182 @@ export interface SeedAudioConfig {
   loudness_rate?: number;
   /** Default: `0`. */
   pitch_rate?: number;
+  [key: string]: unknown;
+}
+
+/** The config for Seed TTS (`POST /v1/seed_tts/generate`). Generate audio with Seed TTS. */
+export interface SeedTtsConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"seed-tts-3.0"`. */
+  model_id?: 'seed-tts-3.0';
+  /** The voice that speaks the prompt. Default: `"allison"`. */
+  voice?:
+    | 'allison'
+    | 'margaret'
+    | 'megan'
+    | 'daphne'
+    | 'naomi'
+    | 'natasha'
+    | 'charlotte'
+    | 'harriet'
+    | 'dean'
+    | 'nigel'
+    | 'julian'
+    | 'orion'
+    | 'jasper'
+    | 'rory'
+    | 'harrison'
+    | 'barnaby'
+    | 'callum'
+    | 'lucia'
+    | 'renata'
+    | 'diego'
+    | 'elodie'
+    | 'antoine'
+    | 'stella'
+    | 'sven'
+    | 'matteo'
+    | 'camila'
+    | 'thiago'
+    | 'haruka'
+    | 'hiro'
+    | 'minji'
+    | 'jaeho'
+    | 'xiaohe'
+    | 'xiaotian'
+    | 'fatma'
+    | 'youssef'
+    | 'aditi'
+    | 'irina';
+  /** One of the listed tokens. Default: `"auto"`. */
+  language?:
+    | 'auto'
+    | 'af'
+    | 'am'
+    | 'ar'
+    | 'as'
+    | 'ast'
+    | 'az'
+    | 'be'
+    | 'bg'
+    | 'bn'
+    | 'bs'
+    | 'ca'
+    | 'ceb'
+    | 'ckb'
+    | 'cs'
+    | 'cy'
+    | 'da'
+    | 'de'
+    | 'el'
+    | 'en'
+    | 'en-GB'
+    | 'es'
+    | 'es-MX'
+    | 'et'
+    | 'fa'
+    | 'fi'
+    | 'fil'
+    | 'fr'
+    | 'fuv'
+    | 'gl'
+    | 'gu'
+    | 'ha'
+    | 'he'
+    | 'hi'
+    | 'hr'
+    | 'hu'
+    | 'hy'
+    | 'id'
+    | 'ig'
+    | 'is'
+    | 'it'
+    | 'ja'
+    | 'jv'
+    | 'ka'
+    | 'kam'
+    | 'kea'
+    | 'kk'
+    | 'km'
+    | 'kn'
+    | 'ko'
+    | 'ky'
+    | 'lb'
+    | 'lg'
+    | 'ln'
+    | 'lo'
+    | 'lt'
+    | 'luo'
+    | 'lv'
+    | 'mi'
+    | 'mk'
+    | 'ml'
+    | 'mn'
+    | 'mr'
+    | 'ms'
+    | 'mt'
+    | 'my'
+    | 'ne'
+    | 'nl'
+    | 'no'
+    | 'nso'
+    | 'ny'
+    | 'oc'
+    | 'ory'
+    | 'pa'
+    | 'pl'
+    | 'ps'
+    | 'pt'
+    | 'pt-BR'
+    | 'ro'
+    | 'ru'
+    | 'sd'
+    | 'sk'
+    | 'sl'
+    | 'sn'
+    | 'sq'
+    | 'sr'
+    | 'sv'
+    | 'sw'
+    | 'ta'
+    | 'te'
+    | 'tg'
+    | 'th'
+    | 'tr'
+    | 'uk'
+    | 'umb'
+    | 'ur'
+    | 'uz'
+    | 'vi'
+    | 'wo'
+    | 'xh'
+    | 'yo'
+    | 'yue'
+    | 'zh'
+    | 'zh-CN-x-beijing'
+    | 'zh-CN-x-changsha'
+    | 'zh-CN-x-dongbei'
+    | 'zh-CN-x-henan'
+    | 'zh-CN-x-hubei'
+    | 'zh-CN-x-kejia'
+    | 'zh-CN-x-minnan'
+    | 'zh-CN-x-nanchang'
+    | 'zh-CN-x-nanjing'
+    | 'zh-CN-x-shaanxi'
+    | 'zh-CN-x-shandong'
+    | 'zh-CN-x-shanghai'
+    | 'zh-CN-x-sichuan'
+    | 'zh-CN-x-taiwan'
+    | 'zh-CN-x-tangshan'
+    | 'zh-CN-x-tianjin'
+    | 'zu';
+  /** Default: `1`. */
+  speed?: number;
+  /** Default: `0`. */
+  pitch?: number;
   [key: string]: unknown;
 }
 
@@ -1256,9 +1611,11 @@ export interface ArchitectureConfigs {
   hidream: HidreamConfig;
   krea_2: Krea2Config;
   mango: MangoConfig;
+  minimax_h3_image: MinimaxH3ImageConfig;
   moss_image: MossImageConfig;
   nano_banana_v2: NanoBananaV2Config;
   sdxl_plus: SdxlPlusConfig;
+  seedream: SeedreamConfig;
   stable_diffusion_v15: StableDiffusionV15Config;
   stable_diffusion_v35_large: StableDiffusionV35LargeConfig;
   stable_diffusion_xl: StableDiffusionXlConfig;
@@ -1275,10 +1632,14 @@ export interface ArchitectureConfigs {
   minimax_h3: MinimaxH3Config;
   plum: PlumConfig;
   raspberry: RaspberryConfig;
+  seedance: SeedanceConfig;
+  wan_3: Wan3Config;
   wan_22: Wan22Config;
   eleven_music: ElevenMusicConfig;
   eleven_speech: ElevenSpeechConfig;
+  minimax_music: MinimaxMusicConfig;
   seed_audio: SeedAudioConfig;
+  seed_tts: SeedTtsConfig;
 }
 
 /** The id of an architecture this version of the SDK knows. */
@@ -1295,9 +1656,11 @@ export const ARCHITECTURES = {
   hidream: { name: 'HiDream', type: 'image' },
   krea_2: { name: 'Krea 2', type: 'image' },
   mango: { name: 'Mango', type: 'image' },
+  minimax_h3_image: { name: 'MiniMax H3 Image', type: 'image' },
   moss_image: { name: 'MOSS-Image', type: 'image' },
   nano_banana_v2: { name: 'Nano Banana 2', type: 'image' },
   sdxl_plus: { name: 'SDXL Plus', type: 'image' },
+  seedream: { name: 'Seedream', type: 'image' },
   stable_diffusion_v15: { name: 'Stable Diffusion v1.5', type: 'image' },
   stable_diffusion_v35_large: {
     name: 'Stable Diffusion v3.5 Large',
@@ -1317,8 +1680,12 @@ export const ARCHITECTURES = {
   minimax_h3: { name: 'MiniMax-H3', type: 'video' },
   plum: { name: 'Plum', type: 'video' },
   raspberry: { name: 'Raspberry', type: 'video' },
+  seedance: { name: 'Seedance', type: 'video' },
+  wan_3: { name: 'Wan 3.0', type: 'video' },
   wan_22: { name: 'Wan Video v2.2', type: 'video' },
   eleven_music: { name: 'Eleven Music', type: 'audio' },
   eleven_speech: { name: 'Eleven Speech', type: 'audio' },
+  minimax_music: { name: 'MiniMax Music 3', type: 'audio' },
   seed_audio: { name: 'Seed Audio', type: 'audio' },
+  seed_tts: { name: 'Seed TTS', type: 'audio' },
 } as const;
