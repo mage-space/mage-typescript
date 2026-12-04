@@ -20,6 +20,7 @@ export type ErrorCode =
   | 'too_many_requests'
   | 'generation_failed'
   | 'preprocess_refused'
+  | 'input_unusable'
   | 'internal_error';
 
 /**
@@ -43,8 +44,10 @@ export interface GenerationRequest {
   /** When the request last changed. */
   updated_at: string;
   billing: GenerationRequestBilling;
-  /** The output once `status` is `completed`, else null. */
+  /** The output once `status` is `completed` (the first of `results`), else null. */
   result: GenerationRequestResult | null;
+  /** Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first. Empty until then, and when the request failed or was cancelled. */
+  results: GenerationRequestResultsItem[];
   /** Why the request failed once `status` is `failed`, else null. */
   error: GenerationRequestError | null;
   /** Poll this URL for the request. */
@@ -63,6 +66,8 @@ export interface GenerationRequestBilling {
 }
 
 export interface GenerationRequestResult {
+  /** The output's id: the request's own for its first output, and its own for each further one. Pass it as `result_id` to act on that output. */
+  id: string;
   /** The media type of the output. */
   type: 'image' | 'video' | 'audio';
   /** Where to download the output. */
@@ -81,6 +86,31 @@ export interface GenerationRequestResult {
 
 /** Moderation flags on the output. */
 export interface GenerationRequestResultModeration {
+  /** Whether moderation flagged the output as NSFW. */
+  nsfw: boolean;
+}
+
+export interface GenerationRequestResultsItem {
+  /** The output's id: the request's own for its first output, and its own for each further one. Pass it as `result_id` to act on that output. */
+  id: string;
+  /** The media type of the output. */
+  type: 'image' | 'video' | 'audio';
+  /** Where to download the output. */
+  url: string;
+  /** Output width in pixels; 0 for audio. */
+  width: number;
+  /** Output height in pixels; 0 for audio. */
+  height: number;
+  /** The seed the generation ran with. */
+  seed: number;
+  /** When `url` stops working: 30 days after the request for temporary media, or null for permanent media. */
+  expires_at: string | null;
+  /** Moderation flags on the output. */
+  moderation: GenerationRequestResultsItemModeration;
+}
+
+/** Moderation flags on the output. */
+export interface GenerationRequestResultsItemModeration {
   /** Whether moderation flagged the output as NSFW. */
   nsfw: boolean;
 }
@@ -645,6 +675,108 @@ export interface NanoBananaV2Config {
   [key: string]: unknown;
 }
 
+/** The config for Photoshoot (`POST /v1/photoshoot/generate`). Generate an image with Photoshoot. */
+export interface PhotoshootConfig {
+  /** Optional directions; leave out to let the model decide. Default: `""`. */
+  prompt?: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"photoshoot"`. */
+  model_id?:
+    'photoshoot' | 'photoshoot-ultra' | 'photoshoot-plus' | 'photoshoot-lite';
+  /** Aspect ratio as `W:H`. Default: `"4:5"`. */
+  aspect_ratio?: '4:5' | '1:1' | '9:16' | '2:3' | '3:2' | '16:9';
+  /** Output resolution token. Default: `"2K"`. */
+  resolution?: '2K' | '4K';
+  /** One of the listed tokens. Default: `"automatic"`. */
+  vibe?:
+    | 'automatic'
+    | 'custom'
+    | 'auraFarming'
+    | 'nightOutFlash'
+    | 'oldMoney'
+    | 'digicam'
+    | 'mirrorSelfie'
+    | 'goldenHour'
+    | 'gymAesthetic'
+    | 'bedAnywhere'
+    | 'underwaterDream'
+    | 'profilePics'
+    | 'fairyTale'
+    | 'sciFi'
+    | 'autumnWalk'
+    | 'moviePosters'
+    | 'fantasyEpic'
+    | 'lakeHouse'
+    | 'anime'
+    | 'aroundTheWorld'
+    | 'magazineCovers'
+    | 'yacht'
+    | 'storeListing'
+    | 'holidayCard'
+    | 'socialFeed'
+    | 'cherryBlossom'
+    | 'stormySea'
+    | 'editorial'
+    | 'iceland'
+    | 'snowDay'
+    | 'poolside'
+    | 'moods'
+    | 'eighties'
+    | 'tropical'
+    | 'giantAndTiny'
+    | 'forest'
+    | 'stickerPack'
+    | 'everyArtStyle'
+    | 'filmStill'
+    | 'alternateLives'
+    | 'blackAndWhite'
+    | 'perfumeAd'
+    | 'flowerField'
+    | 'tokyoNight'
+    | 'desertRoadTrip'
+    | 'adCampaign'
+    | 'desertDunes'
+    | 'slowMorning'
+    | 'blackTie'
+    | 'countryside'
+    | 'kyotoGarden'
+    | 'rainyWindow'
+    | 'santorini'
+    | 'renaissance'
+    | 'westernFilm'
+    | 'moonlight'
+    | 'vacationAlbum'
+    | 'hotelLobby'
+    | 'alpineCabin'
+    | 'privateJet'
+    | 'parisMorning'
+    | 'decades'
+    | 'blueHour'
+    | 'marrakech'
+    | 'londonFog'
+    | 'lisbon'
+    | 'farmersMarket'
+    | 'rooftopSunset'
+    | 'skiTrip'
+    | 'albumCovers';
+  /** One of the listed tokens. Default: `"auto"`. */
+  gender?: 'auto' | 'woman' | 'man' | 'none';
+  /** One of the listed tokens. Default: `"original"`. */
+  outfit?: 'original' | 'restyle' | 'own';
+  /** The reference image. An https URL or a data URL. Default: `""`. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  /** Photos of a second person or pet in every photo. Each an https URL or a data URL. */
+  companion_images?: string[];
+  /** Photos a `custom` vibe takes its look from. Each an https URL or a data URL. */
+  look_images?: string[];
+  /** Default: `8`. */
+  count?: number;
+  [key: string]: unknown;
+}
+
 /** The config for SDXL Plus (`POST /v1/sdxl_plus/generate`). Generate an image with SDXL Plus. */
 export interface SdxlPlusConfig {
   /** The text prompt. */
@@ -813,83 +945,6 @@ export interface ZImageConfig {
   [key: string]: unknown;
 }
 
-/** The config for Berry (`POST /v1/berry/generate`). Generate a video with Berry. */
-export interface BerryConfig {
-  /** The text prompt. */
-  prompt: string;
-  /** Integer seed for reproducible output; omit or send null for a random seed. */
-  seed?: number | null;
-  /** The model variant to generate with. Default: `"berry-2"`. */
-  model_id?: 'berry' | 'berry-2';
-  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
-  aspect_ratio?: '16:9' | '9:16' | '1:1' | '4:3' | '3:4' | '4:5' | '5:4';
-  /** Output resolution token. Default: `"480p"`. */
-  resolution?: '720p' | '1080p' | '480p';
-  /** Clip length in seconds, as a token. Default: `"3"`. */
-  duration?:
-    | '3'
-    | '4'
-    | '5'
-    | '6'
-    | '7'
-    | '8'
-    | '9'
-    | '10'
-    | '11'
-    | '12'
-    | '13'
-    | '14'
-    | '15';
-  /** The first frame image. An https URL or a data URL. */
-  first_image?: string;
-  /** The reference image. An https URL or a data URL. */
-  image?: string;
-  /** Additional reference images. Each an https URL or a data URL. */
-  additional_images?: string[];
-  /** The source video. An https URL or a data URL. */
-  video?: string;
-  [key: string]: unknown;
-}
-
-/** The config for Blueberry (`POST /v1/blueberry/generate`). Generate a video with Blueberry. */
-export interface BlueberryConfig {
-  /** The text prompt. */
-  prompt: string;
-  /** Integer seed for reproducible output; omit or send null for a random seed. */
-  seed?: number | null;
-  /** The model variant to generate with. Default: `"blueberry-v2"`. */
-  model_id?: 'blueberry' | 'blueberry-v2';
-  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
-  aspect_ratio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
-  /** Output resolution token. Default: `"720p"`. */
-  resolution?: '720p' | '1080p';
-  /** Clip length in seconds, as a token. Default: `"4"`. */
-  duration?:
-    | '2'
-    | '3'
-    | '4'
-    | '5'
-    | '6'
-    | '7'
-    | '8'
-    | '9'
-    | '10'
-    | '11'
-    | '12'
-    | '13'
-    | '14'
-    | '15';
-  /** The first frame image. An https URL or a data URL. */
-  first_image?: string;
-  /** The last frame image. An https URL or a data URL. */
-  last_image?: string;
-  /** Default: `"single"`. */
-  shot_type?: string;
-  /** Default: `false`. */
-  prompt_extend?: boolean;
-  [key: string]: unknown;
-}
-
 /** The config for Cherry (`POST /v1/cherry/generate`). Generate a video with Cherry. */
 export interface CherryConfig {
   /** The text prompt. */
@@ -951,25 +1006,6 @@ export interface GrokVideoConfig {
   additional_images?: string[];
   /** The source video. An https URL or a data URL. */
   video?: string;
-  [key: string]: unknown;
-}
-
-/** The config for Kiwi (`POST /v1/kiwi/generate`). Generate a video with Kiwi. */
-export interface KiwiConfig {
-  /** The text prompt. */
-  prompt: string;
-  /** Integer seed for reproducible output; omit or send null for a random seed. */
-  seed?: number | null;
-  /** The model variant to generate with. Default: `"kiwi"`. */
-  model_id?: 'kiwi';
-  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
-  aspect_ratio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
-  /** Output resolution token. Default: `"480p"`. */
-  resolution?: '480p' | '720p' | '1080p';
-  /** Clip length in seconds, as a token. Default: `"5"`. */
-  duration?: '5' | '10';
-  /** The first frame image. An https URL or a data URL. */
-  first_image?: string;
   [key: string]: unknown;
 }
 
@@ -1171,45 +1207,6 @@ export interface PlumConfig {
   additional_images?: string[];
   /** The source videos. Each an https URL or a data URL. */
   videos?: string[];
-  /** Default: `true`. */
-  use_character_voices?: boolean;
-  [key: string]: unknown;
-}
-
-/** The config for Raspberry (`POST /v1/raspberry/generate`). Generate a video with Raspberry. */
-export interface RaspberryConfig {
-  /** The text prompt. */
-  prompt: string;
-  /** Integer seed for reproducible output; omit or send null for a random seed. */
-  seed?: number | null;
-  /** The model variant to generate with. Default: `"raspberry"`. */
-  model_id?: 'raspberry';
-  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
-  aspect_ratio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
-  /** Output resolution token. Default: `"720p"`. */
-  resolution?: '720p' | '1080p';
-  /** Clip length in seconds, as a token. Default: `"4"`. */
-  duration?:
-    | '2'
-    | '3'
-    | '4'
-    | '5'
-    | '6'
-    | '7'
-    | '8'
-    | '9'
-    | '10'
-    | '11'
-    | '12'
-    | '13'
-    | '14'
-    | '15';
-  /** The first frame image. An https URL or a data URL. */
-  first_image?: string;
-  /** The reference image. An https URL or a data URL. */
-  image?: string;
-  /** Additional reference images. Each an https URL or a data URL. */
-  additional_images?: string[];
   /** Default: `true`. */
   use_character_voices?: boolean;
   [key: string]: unknown;
@@ -1614,24 +1611,21 @@ export interface ArchitectureConfigs {
   minimax_h3_image: MinimaxH3ImageConfig;
   moss_image: MossImageConfig;
   nano_banana_v2: NanoBananaV2Config;
+  photoshoot: PhotoshootConfig;
   sdxl_plus: SdxlPlusConfig;
   seedream: SeedreamConfig;
   stable_diffusion_v15: StableDiffusionV15Config;
   stable_diffusion_v35_large: StableDiffusionV35LargeConfig;
   stable_diffusion_xl: StableDiffusionXlConfig;
   z_image: ZImageConfig;
-  berry: BerryConfig;
-  blueberry: BlueberryConfig;
   cherry: CherryConfig;
   grok_video: GrokVideoConfig;
-  kiwi: KiwiConfig;
   lemon: LemonConfig;
   ltx_video: LtxVideoConfig;
   magejutsu: MagejutsuConfig;
   melon: MelonConfig;
   minimax_h3: MinimaxH3Config;
   plum: PlumConfig;
-  raspberry: RaspberryConfig;
   seedance: SeedanceConfig;
   wan_3: Wan3Config;
   wan_22: Wan22Config;
@@ -1659,6 +1653,7 @@ export const ARCHITECTURES = {
   minimax_h3_image: { name: 'MiniMax H3 Image', type: 'image' },
   moss_image: { name: 'MOSS-Image', type: 'image' },
   nano_banana_v2: { name: 'Nano Banana 2', type: 'image' },
+  photoshoot: { name: 'Photoshoot', type: 'image' },
   sdxl_plus: { name: 'SDXL Plus', type: 'image' },
   seedream: { name: 'Seedream', type: 'image' },
   stable_diffusion_v15: { name: 'Stable Diffusion v1.5', type: 'image' },
@@ -1668,18 +1663,14 @@ export const ARCHITECTURES = {
   },
   stable_diffusion_xl: { name: 'Stable Diffusion XL', type: 'image' },
   z_image: { name: 'Z-Image', type: 'image' },
-  berry: { name: 'Berry', type: 'video' },
-  blueberry: { name: 'Blueberry', type: 'video' },
   cherry: { name: 'Cherry', type: 'video' },
   grok_video: { name: 'Grok Video', type: 'video' },
-  kiwi: { name: 'Kiwi', type: 'video' },
   lemon: { name: 'Lemon', type: 'video' },
   ltx_video: { name: 'LTX Video', type: 'video' },
   magejutsu: { name: 'Magejutsu', type: 'video' },
   melon: { name: 'Melon', type: 'video' },
   minimax_h3: { name: 'MiniMax-H3', type: 'video' },
   plum: { name: 'Plum', type: 'video' },
-  raspberry: { name: 'Raspberry', type: 'video' },
   seedance: { name: 'Seedance', type: 'video' },
   wan_3: { name: 'Wan 3.0', type: 'video' },
   wan_22: { name: 'Wan Video v2.2', type: 'video' },
