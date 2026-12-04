@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/mage-space/mage-typescript/compare/v0.1.0...v0.2.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* Berry, Blueberry, Kiwi and Raspberry no longer have typed configs: Mage has deprecated them. Use Lemon for video. ([#14](https://github.com/mage-space/mage-typescript/issues/14))
+
+### Features
+
+* Photoshoot (`photoshoot`): a whole set of photos of one person, pet or product from one photo, in four tiers: `photoshoot`, `photoshoot-ultra`, `photoshoot-plus` and `photoshoot-lite`. ([#14](https://github.com/mage-space/mage-typescript/issues/14)) ([1eacc2e](https://github.com/mage-space/mage-typescript/commit/1eacc2e7a323e7fc4b3b4256a02678ffd778a958))
+* Every request carries `results`: every output in order, one for most models and every photo of a photoshoot, the cover first. Each output has an `id`. ([#14](https://github.com/mage-space/mage-typescript/issues/14))
+* A new error code, `input_unusable`: the request could not use one of its own files (gone, unreadable, or a length or shape the model refuses), and it is refunded. ([#14](https://github.com/mage-space/mage-typescript/issues/14))
+
 ## [0.1.0](https://github.com/mage-space/mage-typescript/compare/v0.0.1...v0.1.0) (2026-12-01)
 
 
