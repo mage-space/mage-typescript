@@ -72,6 +72,7 @@ function request(
     updated_at: '2026-09-29T00:00:00.000Z',
     billing: { mode: 'gems', gems_charged: 135 },
     result: null,
+    results: [],
     error: null,
     status_url: 'https://api.mage.space/v1/requests/req_1/status',
     cancel_url: 'https://api.mage.space/v1/requests/req_1/cancel',
@@ -79,17 +80,21 @@ function request(
   };
 }
 
+const output = {
+  id: 'req_1',
+  type: 'image',
+  url: 'https://cdn.mage.space/out.png',
+  width: 1024,
+  height: 1280,
+  seed: 7,
+  expires_at: null,
+  moderation: { nsfw: false },
+} as const;
+
 const completed = request({
   status: 'completed',
-  result: {
-    type: 'image',
-    url: 'https://cdn.mage.space/out.png',
-    width: 1024,
-    height: 1280,
-    seed: 7,
-    expires_at: null,
-    moderation: { nsfw: false },
-  },
+  result: output,
+  results: [output],
 });
 
 function client(fetch: typeof globalThis.fetch, maxRetries = 2) {
