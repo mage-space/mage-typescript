@@ -1009,6 +1009,81 @@ export interface GrokVideoConfig {
   [key: string]: unknown;
 }
 
+/** The config for HappyWan (`POST /v1/happywan/generate`). Generate a video with HappyWan. */
+export interface HappywanConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"happywan"`. */
+  model_id?: 'happywan';
+  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
+  aspect_ratio?: '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
+  /** Output resolution token. Default: `"480p"`. */
+  resolution?: '480p' | '720p' | '1080p';
+  /** Clip length in seconds, as a token. Default: `"2"`. */
+  duration?:
+    | '2'
+    | '3'
+    | '4'
+    | '5'
+    | '6'
+    | '7'
+    | '8'
+    | '9'
+    | '10'
+    | '11'
+    | '12'
+    | '13'
+    | '14'
+    | '15'
+    | '16'
+    | '17'
+    | '18'
+    | '19'
+    | '20'
+    | '21'
+    | '22'
+    | '23'
+    | '24'
+    | '25'
+    | '26'
+    | '27'
+    | '28'
+    | '29'
+    | '30'
+    | '31'
+    | '32'
+    | '33'
+    | '34'
+    | '35'
+    | '36'
+    | '37'
+    | '38'
+    | '39'
+    | '40'
+    | '41'
+    | '42'
+    | '43'
+    | '44'
+    | '45';
+  /** The first frame image. An https URL or a data URL. */
+  first_image?: string;
+  /** The last frame image. An https URL or a data URL. */
+  last_image?: string;
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  /** The source videos. Each an https URL or a data URL. */
+  videos?: string[];
+  /** Default: `true`. */
+  audio?: boolean;
+  /** Default: `true`. */
+  use_character_voices?: boolean;
+  [key: string]: unknown;
+}
+
 /** The config for Lemon (`POST /v1/lemon/generate`). Generate a video with Lemon. */
 export interface LemonConfig {
   /** The text prompt. */
@@ -1620,6 +1695,7 @@ export interface ArchitectureConfigs {
   z_image: ZImageConfig;
   cherry: CherryConfig;
   grok_video: GrokVideoConfig;
+  happywan: HappywanConfig;
   lemon: LemonConfig;
   ltx_video: LtxVideoConfig;
   magejutsu: MagejutsuConfig;
@@ -1665,6 +1741,7 @@ export const ARCHITECTURES = {
   z_image: { name: 'Z-Image', type: 'image' },
   cherry: { name: 'Cherry', type: 'video' },
   grok_video: { name: 'Grok Video', type: 'video' },
+  happywan: { name: 'HappyWan', type: 'video' },
   lemon: { name: 'Lemon', type: 'video' },
   ltx_video: { name: 'LTX Video', type: 'video' },
   magejutsu: { name: 'Magejutsu', type: 'video' },
