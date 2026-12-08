@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/mage-space/mage-typescript/compare/v0.2.0...v0.2.1) (2026-12-08)
+
+
+### Features
+
+* sync API spec ([#17](https://github.com/mage-space/mage-typescript/issues/17)) ([b99bf95](https://github.com/mage-space/mage-typescript/commit/b99bf953147483dd3f939e112663ce03dca06bf4))
+
 ## [0.2.0](https://github.com/mage-space/mage-typescript/compare/v0.1.0...v0.2.0) (2026-12-04)
 
 
