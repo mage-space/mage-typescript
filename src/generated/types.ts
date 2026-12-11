@@ -61,7 +61,7 @@ export interface GenerationRequestBilling {
   mode: 'gems';
   /** Gems debited for the request. */
   gems_charged: number;
-  /** Gems returned to the account; present on failed requests. */
+  /** Gems returned to the account; present on failed requests, and on an image set that completed with fewer `results` than its `count` (the missing share of its price). */
   gems_refunded?: number;
 }
 
@@ -644,11 +644,13 @@ export interface NanoBananaV2Config {
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"nano-banana-v2.1"`. */
-  model_id?: 'nano-banana-v2' | 'nano-banana-v2.1';
+  /** The model variant to generate with. Default: `"nano-banana-v3"`. */
+  model_id?: 'nano-banana-v3' | 'nano-banana-v2.1' | 'nano-banana-v2';
   /** Aspect ratio as `W:H`. Default: `"1:1"`. */
   aspect_ratio?:
     | '1:1'
+    | '1:4'
+    | '1:8'
     | '3:2'
     | '2:3'
     | '3:4'
@@ -661,13 +663,15 @@ export interface NanoBananaV2Config {
     | '16:9'
     | '21:9';
   /** Output resolution token. Default: `"1K"`. */
-  resolution?: '512' | '1K' | '2K' | '4K';
+  resolution?: '512' | '1K' | '2K' | '4K' | '8K';
+  /** One of the listed tokens. Default: `"minimal"`. */
+  thinking_level?: 'minimal' | 'medium' | 'high';
+  /** One of the listed tokens. Default: `"auto"`. */
+  background?: 'auto' | 'transparent' | 'opaque';
   /** The reference image. An https URL or a data URL. */
   image?: string;
   /** Additional reference images. Each an https URL or a data URL. */
   additional_images?: string[];
-  /** Default: `"minimal"`. */
-  thinking_level?: string;
   /** Default: `false`. */
   web_search?: boolean;
   /** Default: `false`. */
@@ -1091,9 +1095,9 @@ export interface LemonConfig {
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
   /** The model variant to generate with. Default: `"lemon"`. */
-  model_id?: 'lemon';
+  model_id?: 'lemon' | 'lemon-2';
   /** Aspect ratio as `W:H`. Default: `"16:9"`. */
-  aspect_ratio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
+  aspect_ratio?: '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
   /** Output resolution token. Default: `"480p"`. */
   resolution?: '480p' | '720p' | '1080p';
   /** Clip length in seconds, as a token. Default: `"3"`. */
@@ -1126,7 +1130,22 @@ export interface LemonConfig {
     | '27'
     | '28'
     | '29'
-    | '30';
+    | '30'
+    | '31'
+    | '32'
+    | '33'
+    | '34'
+    | '35'
+    | '36'
+    | '37'
+    | '38'
+    | '39'
+    | '40'
+    | '41'
+    | '42'
+    | '43'
+    | '44'
+    | '45';
   /** The first frame image. An https URL or a data URL. */
   first_image?: string;
   /** The last frame image. An https URL or a data URL. */
