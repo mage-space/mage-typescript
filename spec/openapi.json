@@ -83,9 +83,11 @@
                 "minimax_h3_image",
                 "minimax_h3",
                 "magejutsu",
+                "shots",
                 "photoshoot",
                 "z_image",
                 "stable_diffusion_xl",
+                "magi",
                 "wan_22",
                 "flux2",
                 "chroma",
@@ -112,7 +114,9 @@
                 "plum",
                 "lemon",
                 "wan_3",
-                "happywan"
+                "happywan",
+                "muse_video",
+                "pixverse_video"
               ]
             }
           },
@@ -666,7 +670,16 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "description": "The `next_cursor` of the previous page.",
+            "description": "The `next_cursor` of the previous page. Send the same `query` with it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Only entities whose name or handle contains this, ignoring case and a leading `@`, best match first: the exact handle, then the exact name, then handles and names that start with it, each newest first.",
             "schema": {
               "type": "string"
             }
@@ -878,7 +891,16 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "description": "The `next_cursor` of the previous page.",
+            "description": "The `next_cursor` of the previous page. Send the same `query` with it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Only entities whose name or handle contains this, ignoring case and a leading `@`, best match first: the exact handle, then the exact name, then handles and names that start with it, each newest first.",
             "schema": {
               "type": "string"
             }
@@ -3135,16 +3157,19 @@
                   "model_id": {
                     "type": "string",
                     "enum": [
-                      "nano-banana-v2",
-                      "nano-banana-v2.1"
+                      "nano-banana-v3",
+                      "nano-banana-v2.1",
+                      "nano-banana-v2"
                     ],
                     "description": "The model variant to generate with.",
-                    "default": "nano-banana-v2.1"
+                    "default": "nano-banana-v3"
                   },
                   "aspect_ratio": {
                     "type": "string",
                     "enum": [
                       "1:1",
+                      "1:4",
+                      "1:8",
                       "3:2",
                       "2:3",
                       "3:4",
@@ -3166,10 +3191,31 @@
                       "512",
                       "1K",
                       "2K",
-                      "4K"
+                      "4K",
+                      "8K"
                     ],
                     "description": "Output resolution token.",
                     "default": "1K"
+                  },
+                  "thinking_level": {
+                    "type": "string",
+                    "enum": [
+                      "minimal",
+                      "medium",
+                      "high"
+                    ],
+                    "description": "One of the listed tokens.",
+                    "default": "minimal"
+                  },
+                  "background": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "transparent",
+                      "opaque"
+                    ],
+                    "description": "One of the listed tokens.",
+                    "default": "auto"
                   },
                   "image": {
                     "anyOf": [
@@ -3199,10 +3245,6 @@
                       ]
                     },
                     "description": "Additional reference images. Each an https URL or a data URL."
-                  },
-                  "thinking_level": {
-                    "type": "string",
-                    "default": "minimal"
                   },
                   "web_search": {
                     "type": "boolean",
@@ -3237,7 +3279,7 @@
                   "request_id": "d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff",
                   "status": "in_progress",
                   "architecture": "nano_banana_v2",
-                  "model_id": "nano-banana-v2.1",
+                  "model_id": "nano-banana-v3",
                   "created_at": "2026-09-17T14:52:48.000Z",
                   "updated_at": "2026-09-17T14:52:49.000Z",
                   "billing": {
@@ -4032,6 +4074,202 @@
             "lang": "python",
             "label": "Python SDK",
             "source": "from mage_space import Mage\n\nmage = Mage()  # reads MAGE_API_KEY\n\nrequest = mage.run(\"seedream\", {\n    \"prompt\": \"Editorial portrait in soft daylight, 35mm film look\",\n    \"aspect_ratio\": \"4:5\",\n})\n\nprint(request[\"result\"][\"url\"])"
+          }
+        ]
+      }
+    },
+    "/v1/shots/generate": {
+      "post": {
+        "operationId": "generate_shots",
+        "summary": "Shots",
+        "description": "Generate an image with Shots.",
+        "tags": [
+          "Image models"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A key of your choosing, 1 to 255 characters, scoped to your API key. A retried submit with the same key returns the original request with `200` instead of charging again. The key identifies the first submission made with it; later bodies are not compared. A refusal recorded under the key (its envelope carries `request_id`) replays the same way, so a new attempt needs a new key.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A partial config for Shots.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "Optional directions; leave out to let the model decide.",
+                    "default": ""
+                  },
+                  "seed": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed."
+                  },
+                  "model_id": {
+                    "type": "string",
+                    "enum": [
+                      "shots",
+                      "shots-ultra",
+                      "shots-plus"
+                    ],
+                    "description": "The model variant to generate with.",
+                    "default": "shots"
+                  },
+                  "angles": {
+                    "minItems": 2,
+                    "maxItems": 11,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "front",
+                        "front-left",
+                        "left",
+                        "rear-left",
+                        "rear",
+                        "rear-right",
+                        "right",
+                        "front-right",
+                        "overhead",
+                        "macro",
+                        "low"
+                      ]
+                    },
+                    "uniqueItems": true,
+                    "description": "The camera angles to photograph, each once. Left and right are the camera's as it faces the subject's front, so `left` shows a person's right side.",
+                    "default": [
+                      "front",
+                      "left",
+                      "rear",
+                      "right"
+                    ]
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                      }
+                    ],
+                    "description": "The reference image. An https URL or a data URL.",
+                    "default": ""
+                  },
+                  "reverse": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                      }
+                    ],
+                    "description": "A photo of the back, for the rear angles. An https URL or a data URL."
+                  }
+                },
+                "additionalProperties": true,
+                "required": []
+              },
+              "example": {
+                "prompt": "Keep the hat on in every photo",
+                "image": "https://example.com/input.jpg",
+                "angles": [
+                  "front",
+                  "left",
+                  "rear",
+                  "right"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The request was accepted; poll `status_url` for the result. A retried submit whose `Idempotency-Key` was used before answers `200` with the same shape, the original request, and charges nothing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                },
+                "example": {
+                  "request_id": "d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff",
+                  "status": "in_progress",
+                  "architecture": "shots",
+                  "model_id": "shots",
+                  "created_at": "2026-09-17T14:52:48.000Z",
+                  "updated_at": "2026-09-17T14:52:49.000Z",
+                  "billing": {
+                    "mode": "gems",
+                    "gems_charged": 328
+                  },
+                  "result": null,
+                  "results": [],
+                  "error": null,
+                  "status_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status",
+                  "cancel_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidGenerateRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/InsufficientGems"
+          },
+          "403": {
+            "$ref": "#/components/responses/GenerationForbidden"
+          },
+          "410": {
+            "$ref": "#/components/responses/ArchitectureRetired"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "451": {
+            "$ref": "#/components/responses/ExternalContentBlock"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "typescript",
+            "label": "TypeScript SDK",
+            "source": "import Mage from '@mage-space/sdk';\n\nconst mage = new Mage(); // reads MAGE_API_KEY\n\nconst request = await mage.run('shots', {\n  prompt: 'Keep the hat on in every photo',\n  image: 'https://example.com/input.jpg',\n  angles: [\n    'front',\n    'left',\n    'rear',\n    'right',\n  ],\n});\n\nconsole.log(request.result.url);"
+          },
+          {
+            "lang": "python",
+            "label": "Python SDK",
+            "source": "from mage_space import Mage\n\nmage = Mage()  # reads MAGE_API_KEY\n\nrequest = mage.run(\"shots\", {\n    \"prompt\": \"Keep the hat on in every photo\",\n    \"image\": \"https://example.com/input.jpg\",\n    \"angles\": [\n        \"front\",\n        \"left\",\n        \"rear\",\n        \"right\",\n    ],\n})\n\nprint(request[\"result\"][\"url\"])"
           }
         ]
       }
@@ -4879,6 +5117,14 @@
                     },
                     "description": "The source videos. Each an https URL or a data URL."
                   },
+                  "draft": {
+                    "type": "boolean",
+                    "description": "Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on cherry-2-pro at 480p; ignored otherwise."
+                  },
+                  "draft_source_id": {
+                    "type": "string",
+                    "description": "Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k)."
+                  },
                   "use_character_voices": {
                     "type": "boolean",
                     "default": true
@@ -5258,7 +5504,8 @@
                     "enum": [
                       "480p",
                       "720p",
-                      "1080p"
+                      "1080p",
+                      "4k"
                     ],
                     "description": "Output resolution token.",
                     "default": "480p"
@@ -5523,7 +5770,8 @@
                   "model_id": {
                     "type": "string",
                     "enum": [
-                      "lemon"
+                      "lemon",
+                      "lemon-2"
                     ],
                     "description": "The model variant to generate with.",
                     "default": "lemon"
@@ -5531,6 +5779,7 @@
                   "aspect_ratio": {
                     "type": "string",
                     "enum": [
+                      "21:9",
                       "16:9",
                       "4:3",
                       "1:1",
@@ -5545,7 +5794,8 @@
                     "enum": [
                       "480p",
                       "720p",
-                      "1080p"
+                      "1080p",
+                      "4k"
                     ],
                     "description": "Output resolution token.",
                     "default": "480p"
@@ -5581,7 +5831,22 @@
                       "27",
                       "28",
                       "29",
-                      "30"
+                      "30",
+                      "31",
+                      "32",
+                      "33",
+                      "34",
+                      "35",
+                      "36",
+                      "37",
+                      "38",
+                      "39",
+                      "40",
+                      "41",
+                      "42",
+                      "43",
+                      "44",
+                      "45"
                     ],
                     "description": "Clip length in seconds, as a token.",
                     "default": "3"
@@ -6010,7 +6275,8 @@
                     "enum": [
                       "480p",
                       "720p",
-                      "1080p"
+                      "1080p",
+                      "4k"
                     ],
                     "description": "Output resolution token.",
                     "default": "720p"
@@ -6068,6 +6334,14 @@
                       ]
                     },
                     "description": "The source videos. Each an https URL or a data URL."
+                  },
+                  "draft": {
+                    "type": "boolean",
+                    "description": "Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on magejutsu at 480p; ignored otherwise."
+                  },
+                  "draft_source_id": {
+                    "type": "string",
+                    "description": "Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k)."
                   },
                   "keep_original_audio": {
                     "type": "boolean",
@@ -6150,6 +6424,245 @@
             "lang": "python",
             "label": "Python SDK",
             "source": "from mage_space import Mage\n\nmage = Mage()  # reads MAGE_API_KEY\n\nrequest = mage.run(\"magejutsu\", {\n    \"prompt\": \"A slow push-in on a lighthouse at dusk, waves breaking below\",\n    \"videos\": [\n        \"https://example.com/input.jpg\",\n    ],\n    \"image\": \"https://example.com/input.jpg\",\n})\n\nprint(request[\"result\"][\"url\"])"
+          }
+        ]
+      }
+    },
+    "/v1/magi/generate": {
+      "post": {
+        "operationId": "generate_magi",
+        "summary": "Magi 2.0",
+        "description": "Generate a video with Magi 2.0.",
+        "tags": [
+          "Video models"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A key of your choosing, 1 to 255 characters, scoped to your API key. A retried submit with the same key returns the original request with `200` instead of charging again. The key identifies the first submission made with it; later bodies are not compared. A refusal recorded under the key (its envelope carries `request_id`) replays the same way, so a new attempt needs a new key.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A partial config for Magi 2.0.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "description": "The text prompt."
+                  },
+                  "seed": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed."
+                  },
+                  "model_id": {
+                    "type": "string",
+                    "enum": [
+                      "magi-2.0"
+                    ],
+                    "description": "The model variant to generate with.",
+                    "default": "magi-2.0"
+                  },
+                  "aspect_ratio": {
+                    "type": "string",
+                    "enum": [
+                      "21:9",
+                      "16:9",
+                      "4:3",
+                      "1:1",
+                      "3:4",
+                      "9:16"
+                    ],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "16:9"
+                  },
+                  "resolution": {
+                    "type": "string",
+                    "enum": [
+                      "1080p"
+                    ],
+                    "description": "Output resolution token.",
+                    "default": "1080p"
+                  },
+                  "duration": {
+                    "type": "string",
+                    "enum": [
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8",
+                      "9",
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "16",
+                      "17",
+                      "18",
+                      "19",
+                      "20",
+                      "21",
+                      "22",
+                      "23",
+                      "24",
+                      "25",
+                      "26",
+                      "27",
+                      "28",
+                      "29",
+                      "30"
+                    ],
+                    "description": "Clip length in seconds, as a token.",
+                    "default": "4"
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                      }
+                    ],
+                    "description": "The reference image. An https URL or a data URL."
+                  },
+                  "additional_images": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                        }
+                      ]
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL."
+                  },
+                  "videos": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                        }
+                      ]
+                    },
+                    "description": "The source videos. Each an https URL or a data URL."
+                  },
+                  "use_character_voices": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "required": [
+                  "prompt"
+                ],
+                "additionalProperties": true
+              },
+              "example": {
+                "prompt": "A slow push-in on a lighthouse at dusk, waves breaking below",
+                "aspect_ratio": "16:9",
+                "duration": "4"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The request was accepted; poll `status_url` for the result. A retried submit whose `Idempotency-Key` was used before answers `200` with the same shape, the original request, and charges nothing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                },
+                "example": {
+                  "request_id": "d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff",
+                  "status": "in_progress",
+                  "architecture": "magi",
+                  "model_id": "magi-2.0",
+                  "created_at": "2026-09-17T14:52:48.000Z",
+                  "updated_at": "2026-09-17T14:52:49.000Z",
+                  "billing": {
+                    "mode": "gems",
+                    "gems_charged": 480
+                  },
+                  "result": null,
+                  "results": [],
+                  "error": null,
+                  "status_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status",
+                  "cancel_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidGenerateRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/InsufficientGems"
+          },
+          "403": {
+            "$ref": "#/components/responses/GenerationForbidden"
+          },
+          "410": {
+            "$ref": "#/components/responses/ArchitectureRetired"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "451": {
+            "$ref": "#/components/responses/ExternalContentBlock"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "typescript",
+            "label": "TypeScript SDK",
+            "source": "import Mage from '@mage-space/sdk';\n\nconst mage = new Mage(); // reads MAGE_API_KEY\n\nconst request = await mage.run('magi', {\n  prompt: 'A slow push-in on a lighthouse at dusk, waves breaking below',\n  aspect_ratio: '16:9',\n  duration: '4',\n});\n\nconsole.log(request.result.url);"
+          },
+          {
+            "lang": "python",
+            "label": "Python SDK",
+            "source": "from mage_space import Mage\n\nmage = Mage()  # reads MAGE_API_KEY\n\nrequest = mage.run(\"magi\", {\n    \"prompt\": \"A slow push-in on a lighthouse at dusk, waves breaking below\",\n    \"aspect_ratio\": \"16:9\",\n    \"duration\": \"4\",\n})\n\nprint(request[\"result\"][\"url\"])"
           }
         ]
       }
@@ -6642,6 +7155,539 @@
         ]
       }
     },
+    "/v1/muse_video/generate": {
+      "post": {
+        "operationId": "generate_muse_video",
+        "summary": "Muse Video 2.0",
+        "description": "Generate a video with Muse Video 2.0.",
+        "tags": [
+          "Video models"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A key of your choosing, 1 to 255 characters, scoped to your API key. A retried submit with the same key returns the original request with `200` instead of charging again. The key identifies the first submission made with it; later bodies are not compared. A refusal recorded under the key (its envelope carries `request_id`) replays the same way, so a new attempt needs a new key.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A partial config for Muse Video 2.0.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20000,
+                    "description": "The text prompt."
+                  },
+                  "seed": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed."
+                  },
+                  "model_id": {
+                    "type": "string",
+                    "enum": [
+                      "muse-video-2.0"
+                    ],
+                    "description": "The model variant to generate with.",
+                    "default": "muse-video-2.0"
+                  },
+                  "aspect_ratio": {
+                    "type": "string",
+                    "enum": [
+                      "21:9",
+                      "16:9",
+                      "4:3",
+                      "1:1",
+                      "3:4",
+                      "9:16"
+                    ],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "16:9"
+                  },
+                  "resolution": {
+                    "type": "string",
+                    "enum": [
+                      "720p"
+                    ],
+                    "description": "Output resolution token.",
+                    "default": "720p"
+                  },
+                  "duration": {
+                    "type": "string",
+                    "enum": [
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8",
+                      "9",
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "16",
+                      "17",
+                      "18",
+                      "19",
+                      "20",
+                      "21",
+                      "22",
+                      "23",
+                      "24",
+                      "25",
+                      "26",
+                      "27",
+                      "28",
+                      "29",
+                      "30"
+                    ],
+                    "description": "Clip length in seconds, as a token.",
+                    "default": "4"
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                      }
+                    ],
+                    "description": "The reference image. An https URL or a data URL."
+                  },
+                  "additional_images": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                        }
+                      ]
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL."
+                  },
+                  "videos": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                        }
+                      ]
+                    },
+                    "description": "The source videos. Each an https URL or a data URL."
+                  },
+                  "continue_video": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "use_character_voices": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "required": [
+                  "prompt"
+                ],
+                "additionalProperties": true
+              },
+              "example": {
+                "prompt": "A slow push-in on a lighthouse at dusk, waves breaking below",
+                "aspect_ratio": "16:9",
+                "duration": "4"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The request was accepted; poll `status_url` for the result. A retried submit whose `Idempotency-Key` was used before answers `200` with the same shape, the original request, and charges nothing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                },
+                "example": {
+                  "request_id": "d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff",
+                  "status": "in_progress",
+                  "architecture": "muse_video",
+                  "model_id": "muse-video-2.0",
+                  "created_at": "2026-09-17T14:52:48.000Z",
+                  "updated_at": "2026-09-17T14:52:49.000Z",
+                  "billing": {
+                    "mode": "gems",
+                    "gems_charged": 480
+                  },
+                  "result": null,
+                  "results": [],
+                  "error": null,
+                  "status_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status",
+                  "cancel_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidGenerateRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/InsufficientGems"
+          },
+          "403": {
+            "$ref": "#/components/responses/GenerationForbidden"
+          },
+          "410": {
+            "$ref": "#/components/responses/ArchitectureRetired"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "451": {
+            "$ref": "#/components/responses/ExternalContentBlock"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "typescript",
+            "label": "TypeScript SDK",
+            "source": "import Mage from '@mage-space/sdk';\n\nconst mage = new Mage(); // reads MAGE_API_KEY\n\nconst request = await mage.run('muse_video', {\n  prompt: 'A slow push-in on a lighthouse at dusk, waves breaking below',\n  aspect_ratio: '16:9',\n  duration: '4',\n});\n\nconsole.log(request.result.url);"
+          },
+          {
+            "lang": "python",
+            "label": "Python SDK",
+            "source": "from mage_space import Mage\n\nmage = Mage()  # reads MAGE_API_KEY\n\nrequest = mage.run(\"muse_video\", {\n    \"prompt\": \"A slow push-in on a lighthouse at dusk, waves breaking below\",\n    \"aspect_ratio\": \"16:9\",\n    \"duration\": \"4\",\n})\n\nprint(request[\"result\"][\"url\"])"
+          }
+        ]
+      }
+    },
+    "/v1/pixverse_video/generate": {
+      "post": {
+        "operationId": "generate_pixverse_video",
+        "summary": "PixVerse 7.0",
+        "description": "Generate a video with PixVerse 7.0.",
+        "tags": [
+          "Video models"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "A key of your choosing, 1 to 255 characters, scoped to your API key. A retried submit with the same key returns the original request with `200` instead of charging again. The key identifies the first submission made with it; later bodies are not compared. A refusal recorded under the key (its envelope carries `request_id`) replays the same way, so a new attempt needs a new key.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "A partial config for PixVerse 7.0.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": "Optional directions; leave out to let the model decide.",
+                    "default": ""
+                  },
+                  "seed": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Integer seed for reproducible output; omit or send null for a random seed."
+                  },
+                  "model_id": {
+                    "type": "string",
+                    "enum": [
+                      "pixverse-7.0"
+                    ],
+                    "description": "The model variant to generate with.",
+                    "default": "pixverse-7.0"
+                  },
+                  "aspect_ratio": {
+                    "type": "string",
+                    "enum": [
+                      "21:9",
+                      "16:9",
+                      "3:2",
+                      "4:3",
+                      "1:1",
+                      "3:4",
+                      "2:3",
+                      "9:16"
+                    ],
+                    "description": "Aspect ratio as `W:H`.",
+                    "default": "16:9"
+                  },
+                  "resolution": {
+                    "type": "string",
+                    "enum": [
+                      "480p",
+                      "720p",
+                      "1080p",
+                      "2k"
+                    ],
+                    "description": "Output resolution token.",
+                    "default": "480p"
+                  },
+                  "duration": {
+                    "type": "string",
+                    "enum": [
+                      "3",
+                      "4",
+                      "5",
+                      "6",
+                      "7",
+                      "8",
+                      "9",
+                      "10",
+                      "11",
+                      "12",
+                      "13",
+                      "14",
+                      "15",
+                      "16",
+                      "17",
+                      "18",
+                      "19",
+                      "20",
+                      "21",
+                      "22",
+                      "23",
+                      "24",
+                      "25",
+                      "26",
+                      "27",
+                      "28",
+                      "29",
+                      "30",
+                      "31",
+                      "32",
+                      "33",
+                      "34",
+                      "35",
+                      "36",
+                      "37",
+                      "38",
+                      "39",
+                      "40",
+                      "41",
+                      "42",
+                      "43",
+                      "44",
+                      "45",
+                      "46",
+                      "47",
+                      "48",
+                      "49",
+                      "50",
+                      "51",
+                      "52",
+                      "53",
+                      "54",
+                      "55",
+                      "56",
+                      "57",
+                      "58",
+                      "59",
+                      "60"
+                    ],
+                    "description": "Clip length in seconds, as a token.",
+                    "default": "3"
+                  },
+                  "first_image": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                      }
+                    ],
+                    "description": "The first frame image. An https URL or a data URL."
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                      }
+                    ],
+                    "description": "The reference image. An https URL or a data URL."
+                  },
+                  "additional_images": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                        }
+                      ]
+                    },
+                    "description": "Additional reference images. Each an https URL or a data URL."
+                  },
+                  "videos": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^data:[^;,]+(?:;[^;,]+)*;base64,"
+                        }
+                      ]
+                    },
+                    "description": "The source videos. Each an https URL or a data URL."
+                  },
+                  "audio": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "use_character_voices": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                },
+                "additionalProperties": true,
+                "required": []
+              },
+              "example": {
+                "prompt": "A slow push-in on a lighthouse at dusk, waves breaking below",
+                "aspect_ratio": "16:9",
+                "duration": "3"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The request was accepted; poll `status_url` for the result. A retried submit whose `Idempotency-Key` was used before answers `200` with the same shape, the original request, and charges nothing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                },
+                "example": {
+                  "request_id": "d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff",
+                  "status": "in_progress",
+                  "architecture": "pixverse_video",
+                  "model_id": "pixverse-7.0",
+                  "created_at": "2026-09-17T14:52:48.000Z",
+                  "updated_at": "2026-09-17T14:52:49.000Z",
+                  "billing": {
+                    "mode": "gems",
+                    "gems_charged": 160
+                  },
+                  "result": null,
+                  "results": [],
+                  "error": null,
+                  "status_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/status",
+                  "cancel_url": "https://api.mage.space/v1/requests/d7e6c0f3-6699-4f6c-bb45-2ad7fd9158ff/cancel"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidGenerateRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "402": {
+            "$ref": "#/components/responses/InsufficientGems"
+          },
+          "403": {
+            "$ref": "#/components/responses/GenerationForbidden"
+          },
+          "410": {
+            "$ref": "#/components/responses/ArchitectureRetired"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "451": {
+            "$ref": "#/components/responses/ExternalContentBlock"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "typescript",
+            "label": "TypeScript SDK",
+            "source": "import Mage from '@mage-space/sdk';\n\nconst mage = new Mage(); // reads MAGE_API_KEY\n\nconst request = await mage.run('pixverse_video', {\n  prompt: 'A slow push-in on a lighthouse at dusk, waves breaking below',\n  aspect_ratio: '16:9',\n  duration: '3',\n});\n\nconsole.log(request.result.url);"
+          },
+          {
+            "lang": "python",
+            "label": "Python SDK",
+            "source": "from mage_space import Mage\n\nmage = Mage()  # reads MAGE_API_KEY\n\nrequest = mage.run(\"pixverse_video\", {\n    \"prompt\": \"A slow push-in on a lighthouse at dusk, waves breaking below\",\n    \"aspect_ratio\": \"16:9\",\n    \"duration\": \"3\",\n})\n\nprint(request[\"result\"][\"url\"])"
+          }
+        ]
+      }
+    },
     "/v1/plum/generate": {
       "post": {
         "operationId": "generate_plum",
@@ -6949,7 +7995,9 @@
                       "seedance-2.0-fast",
                       "seedance-2.0",
                       "seedance-2.5-flash",
-                      "seedance-2.5"
+                      "seedance-2.5",
+                      "seedance-2.6",
+                      "seedance-2.6-flash"
                     ],
                     "description": "The model variant to generate with.",
                     "default": "seedance-2.5"
@@ -7034,6 +8082,14 @@
                       ]
                     },
                     "description": "The source videos. Each an https URL or a data URL."
+                  },
+                  "draft": {
+                    "type": "boolean",
+                    "description": "Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on seedance-2.5 at 480p; ignored otherwise."
+                  },
+                  "draft_source_id": {
+                    "type": "string",
+                    "description": "Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k)."
                   },
                   "use_character_voices": {
                     "type": "boolean",
@@ -8891,7 +9947,7 @@
                 "description": "Gems debited for the request."
               },
               "gems_refunded": {
-                "description": "Gems returned to the account; present on failed requests.",
+                "description": "Gems returned to the account; present on failed requests, and on an image set that completed with fewer `results` than it ordered (the missing share of its price).",
                 "type": "number"
               }
             },
@@ -8962,6 +10018,10 @@
                     ],
                     "additionalProperties": false,
                     "description": "Moderation flags on the output."
+                  },
+                  "angle": {
+                    "description": "On a photo of a Shots set: the camera angle it was taken from, one of the `angles` ordered.",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -9043,6 +10103,10 @@
                   ],
                   "additionalProperties": false,
                   "description": "Moderation flags on the output."
+                },
+                "angle": {
+                  "description": "On a photo of a Shots set: the camera angle it was taken from, one of the `angles` ordered.",
+                  "type": "string"
                 }
               },
               "required": [
@@ -9057,7 +10121,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first. Empty until then, and when the request failed or was cancelled."
+            "description": "Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first, or a set of camera angles, each with its `angle`. Empty until then, and when the request failed or was cancelled."
           },
           "error": {
             "anyOf": [

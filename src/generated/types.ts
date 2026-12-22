@@ -46,7 +46,7 @@ export interface GenerationRequest {
   billing: GenerationRequestBilling;
   /** The output once `status` is `completed` (the first of `results`), else null. */
   result: GenerationRequestResult | null;
-  /** Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first. Empty until then, and when the request failed or was cancelled. */
+  /** Every output once `status` is `completed`, in order: one for most models, and every photo of a multi-output model such as a photoshoot, the cover first, or a set of camera angles, each with its `angle`. Empty until then, and when the request failed or was cancelled. */
   results: GenerationRequestResultsItem[];
   /** Why the request failed once `status` is `failed`, else null. */
   error: GenerationRequestError | null;
@@ -61,7 +61,7 @@ export interface GenerationRequestBilling {
   mode: 'gems';
   /** Gems debited for the request. */
   gems_charged: number;
-  /** Gems returned to the account; present on failed requests. */
+  /** Gems returned to the account; present on failed requests, and on an image set that completed with fewer `results` than it ordered (the missing share of its price). */
   gems_refunded?: number;
 }
 
@@ -82,6 +82,8 @@ export interface GenerationRequestResult {
   expires_at: string | null;
   /** Moderation flags on the output. */
   moderation: GenerationRequestResultModeration;
+  /** On a photo of a Shots set: the camera angle it was taken from, one of the `angles` ordered. */
+  angle?: string;
 }
 
 /** Moderation flags on the output. */
@@ -107,6 +109,8 @@ export interface GenerationRequestResultsItem {
   expires_at: string | null;
   /** Moderation flags on the output. */
   moderation: GenerationRequestResultsItemModeration;
+  /** On a photo of a Shots set: the camera angle it was taken from, one of the `angles` ordered. */
+  angle?: string;
 }
 
 /** Moderation flags on the output. */
@@ -644,11 +648,13 @@ export interface NanoBananaV2Config {
   prompt: string;
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
-  /** The model variant to generate with. Default: `"nano-banana-v2.1"`. */
-  model_id?: 'nano-banana-v2' | 'nano-banana-v2.1';
+  /** The model variant to generate with. Default: `"nano-banana-v3"`. */
+  model_id?: 'nano-banana-v3' | 'nano-banana-v2.1' | 'nano-banana-v2';
   /** Aspect ratio as `W:H`. Default: `"1:1"`. */
   aspect_ratio?:
     | '1:1'
+    | '1:4'
+    | '1:8'
     | '3:2'
     | '2:3'
     | '3:4'
@@ -661,13 +667,15 @@ export interface NanoBananaV2Config {
     | '16:9'
     | '21:9';
   /** Output resolution token. Default: `"1K"`. */
-  resolution?: '512' | '1K' | '2K' | '4K';
+  resolution?: '512' | '1K' | '2K' | '4K' | '8K';
+  /** One of the listed tokens. Default: `"minimal"`. */
+  thinking_level?: 'minimal' | 'medium' | 'high';
+  /** One of the listed tokens. Default: `"auto"`. */
+  background?: 'auto' | 'transparent' | 'opaque';
   /** The reference image. An https URL or a data URL. */
   image?: string;
   /** Additional reference images. Each an https URL or a data URL. */
   additional_images?: string[];
-  /** Default: `"minimal"`. */
-  thinking_level?: string;
   /** Default: `false`. */
   web_search?: boolean;
   /** Default: `false`. */
@@ -851,6 +859,35 @@ export interface SeedreamConfig {
   [key: string]: unknown;
 }
 
+/** The config for Shots (`POST /v1/shots/generate`). Generate an image with Shots. */
+export interface ShotsConfig {
+  /** Optional directions; leave out to let the model decide. Default: `""`. */
+  prompt?: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"shots"`. */
+  model_id?: 'shots' | 'shots-ultra' | 'shots-plus';
+  /** The camera angles to photograph, each once. Left and right are the camera's as it faces the subject's front, so `left` shows a person's right side. Default: `["front","left","rear","right"]`. */
+  angles?: Array<
+    | 'front'
+    | 'front-left'
+    | 'left'
+    | 'rear-left'
+    | 'rear'
+    | 'rear-right'
+    | 'right'
+    | 'front-right'
+    | 'overhead'
+    | 'macro'
+    | 'low'
+  >;
+  /** The reference image. An https URL or a data URL. Default: `""`. */
+  image?: string;
+  /** A photo of the back, for the rear angles. An https URL or a data URL. */
+  reverse?: string;
+  [key: string]: unknown;
+}
+
 /** The config for Stable Diffusion v1.5 (`POST /v1/stable_diffusion_v15/generate`). Generate an image with Stable Diffusion v1.5. */
 export interface StableDiffusionV15Config {
   /** The text prompt. */
@@ -966,6 +1003,10 @@ export interface CherryConfig {
   additional_images?: string[];
   /** The source videos. Each an https URL or a data URL. */
   videos?: string[];
+  /** Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on cherry-2-pro at 480p; ignored otherwise. */
+  draft?: boolean;
+  /** Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k). */
+  draft_source_id?: string;
   /** Default: `true`. */
   use_character_voices?: boolean;
   [key: string]: unknown;
@@ -1020,7 +1061,7 @@ export interface HappywanConfig {
   /** Aspect ratio as `W:H`. Default: `"16:9"`. */
   aspect_ratio?: '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
   /** Output resolution token. Default: `"480p"`. */
-  resolution?: '480p' | '720p' | '1080p';
+  resolution?: '480p' | '720p' | '1080p' | '4k';
   /** Clip length in seconds, as a token. Default: `"2"`. */
   duration?:
     | '2'
@@ -1091,11 +1132,11 @@ export interface LemonConfig {
   /** Integer seed for reproducible output; omit or send null for a random seed. */
   seed?: number | null;
   /** The model variant to generate with. Default: `"lemon"`. */
-  model_id?: 'lemon';
+  model_id?: 'lemon' | 'lemon-2';
   /** Aspect ratio as `W:H`. Default: `"16:9"`. */
-  aspect_ratio?: '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
+  aspect_ratio?: '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
   /** Output resolution token. Default: `"480p"`. */
-  resolution?: '480p' | '720p' | '1080p';
+  resolution?: '480p' | '720p' | '1080p' | '4k';
   /** Clip length in seconds, as a token. Default: `"3"`. */
   duration?:
     | '2'
@@ -1126,7 +1167,22 @@ export interface LemonConfig {
     | '27'
     | '28'
     | '29'
-    | '30';
+    | '30'
+    | '31'
+    | '32'
+    | '33'
+    | '34'
+    | '35'
+    | '36'
+    | '37'
+    | '38'
+    | '39'
+    | '40'
+    | '41'
+    | '42'
+    | '43'
+    | '44'
+    | '45';
   /** The first frame image. An https URL or a data URL. */
   first_image?: string;
   /** The last frame image. An https URL or a data URL. */
@@ -1185,7 +1241,7 @@ export interface MagejutsuConfig {
   /** The model variant to generate with. Default: `"magejutsu"`. */
   model_id?: 'magejutsu' | 'magejutsu-lite' | 'magejutsu-feather';
   /** Output resolution token. Default: `"720p"`. */
-  resolution?: '480p' | '720p' | '1080p';
+  resolution?: '480p' | '720p' | '1080p' | '4k';
   /** One of the listed tokens. Default: `"motion_transfer"`. */
   mode?: 'motion_transfer' | 'object_swap';
   /** The reference image. An https URL or a data URL. */
@@ -1194,8 +1250,64 @@ export interface MagejutsuConfig {
   additional_images?: string[];
   /** The source videos. Each an https URL or a data URL. */
   videos?: string[];
+  /** Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on magejutsu at 480p; ignored otherwise. */
+  draft?: boolean;
+  /** Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k). */
+  draft_source_id?: string;
   /** Default: `true`. */
   keep_original_audio?: boolean;
+  [key: string]: unknown;
+}
+
+/** The config for Magi 2.0 (`POST /v1/magi/generate`). Generate a video with Magi 2.0. */
+export interface MagiConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"magi-2.0"`. */
+  model_id?: 'magi-2.0';
+  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
+  aspect_ratio?: '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
+  /** Output resolution token. Default: `"1080p"`. */
+  resolution?: '1080p';
+  /** Clip length in seconds, as a token. Default: `"4"`. */
+  duration?:
+    | '4'
+    | '5'
+    | '6'
+    | '7'
+    | '8'
+    | '9'
+    | '10'
+    | '11'
+    | '12'
+    | '13'
+    | '14'
+    | '15'
+    | '16'
+    | '17'
+    | '18'
+    | '19'
+    | '20'
+    | '21'
+    | '22'
+    | '23'
+    | '24'
+    | '25'
+    | '26'
+    | '27'
+    | '28'
+    | '29'
+    | '30';
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  /** The source videos. Each an https URL or a data URL. */
+  videos?: string[];
+  /** Default: `true`. */
+  use_character_voices?: boolean;
   [key: string]: unknown;
 }
 
@@ -1257,6 +1369,148 @@ export interface MinimaxH3Config {
   [key: string]: unknown;
 }
 
+/** The config for Muse Video 2.0 (`POST /v1/muse_video/generate`). Generate a video with Muse Video 2.0. */
+export interface MuseVideoConfig {
+  /** The text prompt. */
+  prompt: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"muse-video-2.0"`. */
+  model_id?: 'muse-video-2.0';
+  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
+  aspect_ratio?: '21:9' | '16:9' | '4:3' | '1:1' | '3:4' | '9:16';
+  /** Output resolution token. Default: `"720p"`. */
+  resolution?: '720p';
+  /** Clip length in seconds, as a token. Default: `"4"`. */
+  duration?:
+    | '4'
+    | '5'
+    | '6'
+    | '7'
+    | '8'
+    | '9'
+    | '10'
+    | '11'
+    | '12'
+    | '13'
+    | '14'
+    | '15'
+    | '16'
+    | '17'
+    | '18'
+    | '19'
+    | '20'
+    | '21'
+    | '22'
+    | '23'
+    | '24'
+    | '25'
+    | '26'
+    | '27'
+    | '28'
+    | '29'
+    | '30';
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  /** The source videos. Each an https URL or a data URL. */
+  videos?: string[];
+  /** Default: `false`. */
+  continue_video?: boolean;
+  /** Default: `true`. */
+  use_character_voices?: boolean;
+  [key: string]: unknown;
+}
+
+/** The config for PixVerse 7.0 (`POST /v1/pixverse_video/generate`). Generate a video with PixVerse 7.0. */
+export interface PixverseVideoConfig {
+  /** Optional directions; leave out to let the model decide. Default: `""`. */
+  prompt?: string;
+  /** Integer seed for reproducible output; omit or send null for a random seed. */
+  seed?: number | null;
+  /** The model variant to generate with. Default: `"pixverse-7.0"`. */
+  model_id?: 'pixverse-7.0';
+  /** Aspect ratio as `W:H`. Default: `"16:9"`. */
+  aspect_ratio?:
+    '21:9' | '16:9' | '3:2' | '4:3' | '1:1' | '3:4' | '2:3' | '9:16';
+  /** Output resolution token. Default: `"480p"`. */
+  resolution?: '480p' | '720p' | '1080p' | '2k';
+  /** Clip length in seconds, as a token. Default: `"3"`. */
+  duration?:
+    | '3'
+    | '4'
+    | '5'
+    | '6'
+    | '7'
+    | '8'
+    | '9'
+    | '10'
+    | '11'
+    | '12'
+    | '13'
+    | '14'
+    | '15'
+    | '16'
+    | '17'
+    | '18'
+    | '19'
+    | '20'
+    | '21'
+    | '22'
+    | '23'
+    | '24'
+    | '25'
+    | '26'
+    | '27'
+    | '28'
+    | '29'
+    | '30'
+    | '31'
+    | '32'
+    | '33'
+    | '34'
+    | '35'
+    | '36'
+    | '37'
+    | '38'
+    | '39'
+    | '40'
+    | '41'
+    | '42'
+    | '43'
+    | '44'
+    | '45'
+    | '46'
+    | '47'
+    | '48'
+    | '49'
+    | '50'
+    | '51'
+    | '52'
+    | '53'
+    | '54'
+    | '55'
+    | '56'
+    | '57'
+    | '58'
+    | '59'
+    | '60';
+  /** The first frame image. An https URL or a data URL. */
+  first_image?: string;
+  /** The reference image. An https URL or a data URL. */
+  image?: string;
+  /** Additional reference images. Each an https URL or a data URL. */
+  additional_images?: string[];
+  /** The source videos. Each an https URL or a data URL. */
+  videos?: string[];
+  /** Default: `true`. */
+  audio?: boolean;
+  /** Default: `true`. */
+  use_character_voices?: boolean;
+  [key: string]: unknown;
+}
+
 /** The config for Plum (`POST /v1/plum/generate`). Generate a video with Plum. */
 export interface PlumConfig {
   /** The text prompt. */
@@ -1299,7 +1553,9 @@ export interface SeedanceConfig {
     | 'seedance-2.0-fast'
     | 'seedance-2.0'
     | 'seedance-2.5-flash'
-    | 'seedance-2.5';
+    | 'seedance-2.5'
+    | 'seedance-2.6'
+    | 'seedance-2.6-flash';
   /** Aspect ratio as `W:H`. Default: `"16:9"`. */
   aspect_ratio?: '16:9' | '9:16' | '1:1';
   /** Output resolution token. Default: `"480p"`. */
@@ -1312,6 +1568,10 @@ export interface SeedanceConfig {
   additional_images?: string[];
   /** The source videos. Each an https URL or a data URL. */
   videos?: string[];
+  /** Make a draft: a 480p take that can be finished later, as the same take, at 1080p or 4k. Only on seedance-2.5 at 480p; ignored otherwise. */
+  draft?: boolean;
+  /** Finish a draft: the request id of one of your drafts, sent with the draft's own config and the `resolution` to finish it at (1080p or 4k). */
+  draft_source_id?: string;
   /** Default: `true`. */
   use_character_voices?: boolean;
   [key: string]: unknown;
@@ -1689,6 +1949,7 @@ export interface ArchitectureConfigs {
   photoshoot: PhotoshootConfig;
   sdxl_plus: SdxlPlusConfig;
   seedream: SeedreamConfig;
+  shots: ShotsConfig;
   stable_diffusion_v15: StableDiffusionV15Config;
   stable_diffusion_v35_large: StableDiffusionV35LargeConfig;
   stable_diffusion_xl: StableDiffusionXlConfig;
@@ -1699,8 +1960,11 @@ export interface ArchitectureConfigs {
   lemon: LemonConfig;
   ltx_video: LtxVideoConfig;
   magejutsu: MagejutsuConfig;
+  magi: MagiConfig;
   melon: MelonConfig;
   minimax_h3: MinimaxH3Config;
+  muse_video: MuseVideoConfig;
+  pixverse_video: PixverseVideoConfig;
   plum: PlumConfig;
   seedance: SeedanceConfig;
   wan_3: Wan3Config;
@@ -1732,6 +1996,7 @@ export const ARCHITECTURES = {
   photoshoot: { name: 'Photoshoot', type: 'image' },
   sdxl_plus: { name: 'SDXL Plus', type: 'image' },
   seedream: { name: 'Seedream', type: 'image' },
+  shots: { name: 'Shots', type: 'image' },
   stable_diffusion_v15: { name: 'Stable Diffusion v1.5', type: 'image' },
   stable_diffusion_v35_large: {
     name: 'Stable Diffusion v3.5 Large',
@@ -1745,8 +2010,11 @@ export const ARCHITECTURES = {
   lemon: { name: 'Lemon', type: 'video' },
   ltx_video: { name: 'LTX Video', type: 'video' },
   magejutsu: { name: 'Magejutsu', type: 'video' },
+  magi: { name: 'Magi 2.0', type: 'video' },
   melon: { name: 'Melon', type: 'video' },
   minimax_h3: { name: 'MiniMax-H3', type: 'video' },
+  muse_video: { name: 'Muse Video 2.0', type: 'video' },
+  pixverse_video: { name: 'PixVerse 7.0', type: 'video' },
   plum: { name: 'Plum', type: 'video' },
   seedance: { name: 'Seedance', type: 'video' },
   wan_3: { name: 'Wan 3.0', type: 'video' },
